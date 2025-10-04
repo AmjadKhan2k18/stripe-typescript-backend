@@ -5,6 +5,7 @@ import { logger } from './utils/logger';
 import accountRoutes from './routes/account.routes';
 import paymentRoutes from './routes/payment.routes';
 import healthRoutes from './routes/health.routes';
+import stripeConnectRoutes from './routes/stripe-connect.routes';
 import { AccountController } from './controllers/account.controller';
 import { setupSwagger } from './config/swagger';
 
@@ -48,20 +49,30 @@ setupSwagger(app);
 // API routes
 app.use('/api/accounts', accountRoutes);
 app.use('/api/stripe', paymentRoutes);
+app.use('/api/connect', stripeConnectRoutes);
 app.use('/health', healthRoutes);
 
 // Root endpoint
 app.get('/', (req, res) => {
   res.json({
     success: true,
-    message: 'Stripe Account Creation API',
-    version: '1.0.0',
+    message: 'Stripe Connect API - Onboarding Ready',
+    version: '2.0.0',
     endpoints: {
       health: '/health',
       accounts: '/api/accounts',
       payments: '/api/stripe',
+      connect: '/api/connect',
       documentation: '/api/docs',
       swagger: '/api-docs',
+    },
+    features: {
+      account_management: true,
+      person_management: true,
+      file_uploads: true,
+      hosted_onboarding: true,
+      embedded_onboarding: true,
+      requirements_tracking: true,
     },
   });
 });
