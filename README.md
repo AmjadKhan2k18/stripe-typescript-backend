@@ -1,17 +1,32 @@
-# Stripe Account Creation API
+# Stripe Connect API - Complete Onboarding Backend
 
-A comprehensive TypeScript API for creating and managing Stripe accounts using the Stripe Connect platform. This API provides a clean, type-safe interface for all Stripe account creation parameters and operations.
+A production-ready TypeScript API for **Stripe Connect API Onboarding**. This backend provides everything you need to build custom onboarding flows for your connected accounts, including person management, document verification, and hosted/embedded onboarding.
 
-## Features
+## 🚀 Features
 
-- ✅ **Complete TypeScript Support** - Full type definitions for all Stripe account parameters
+### Core Features
+- ✅ **Complete TypeScript Support** - Full type definitions for all Stripe Connect parameters
+- ✅ **Account Management** - Create, update, retrieve, and manage Stripe Connect accounts
+- ✅ **Person Management** - Manage beneficial owners, representatives, directors, and executives
+- ✅ **File Upload & Verification** - Upload and attach verification documents
+- ✅ **Requirements Tracking** - Track currently_due, eventually_due, and past_due requirements
+- ✅ **Hosted Onboarding** - Generate Account Links for Stripe-hosted flows
+- ✅ **Embedded Onboarding** - Generate Account Sessions for embedded components
 - ✅ **Comprehensive Validation** - Joi-based validation for all input parameters
 - ✅ **Error Handling** - Proper error handling with detailed error responses
 - ✅ **Logging** - Winston-based logging with file and console output
 - ✅ **Security** - Helmet security middleware and CORS configuration
 - ✅ **Interactive Swagger UI** - Beautiful, interactive API documentation
 - ✅ **Health Checks** - Health check endpoint with Stripe API validation
-- ✅ **Easy Setup** - Automated setup scripts for beginners
+
+### 🔐 Security Architecture
+
+```
+Mobile/Web Frontend → YOUR Backend API → Stripe API
+(no secrets)           (has secret key)   (receives calls)
+```
+
+**Your Stripe Secret Key is stored ONLY on the backend** - Never exposed to clients!
 
 ## 🚀 Quick Start
 
@@ -84,13 +99,28 @@ Run the test script to verify everything is working:
 - **Swagger UI**: `http://localhost:3000/api-docs` ⭐ **Start here!**
 - **Health Check**: `http://localhost:3000/health`
 - **API Documentation**: `http://localhost:3000/api/docs`
+- **Stripe Connect Docs**: See `STRIPE_CONNECT_API.md` for complete documentation
 
 ## API Endpoints
 
-### Create Account
+### 📋 Complete API Reference
+
+For **complete Stripe Connect API documentation**, including:
+- Person Management (beneficial owners, representatives, etc.)
+- File Upload & Document Management
+- Account Requirements Tracking
+- Hosted Onboarding (Account Links)
+- Embedded Onboarding (Account Sessions)
+- Complete workflow examples
+
+**See: [STRIPE_CONNECT_API.md](./STRIPE_CONNECT_API.md)**
+
+### Account Management Endpoints
+
+#### Create Account
 **POST** `/api/accounts`
 
-Creates a new Stripe account with the specified parameters.
+Creates a new Stripe Connect account with the specified parameters.
 
 #### Example Request
 ```bash
@@ -350,14 +380,31 @@ npm run lint:fix # Fix ESLint issues
 ### Project Structure
 ```
 src/
-├── controllers/     # Request handlers
-├── middleware/      # Express middleware
-├── routes/          # API routes
-├── services/        # Business logic
-├── types/           # TypeScript type definitions
-├── utils/           # Utility functions
-├── app.ts           # Express app configuration
-└── index.ts         # Application entry point
+├── controllers/
+│   ├── account.controller.ts          # Account management
+│   ├── stripe-connect.controller.ts   # Stripe Connect operations
+│   └── payment.controller.ts          # Payment processing
+├── middleware/
+│   ├── validation.ts                  # Request validation
+│   └── upload.ts                      # File upload handling
+├── routes/
+│   ├── account.routes.ts              # Account routes
+│   ├── stripe-connect.routes.ts       # Connect routes
+│   ├── payment.routes.ts              # Payment routes
+│   └── health.routes.ts               # Health check
+├── services/
+│   ├── stripe.service.ts              # Stripe account service
+│   ├── stripe-connect.service.ts      # Stripe Connect service
+│   └── payment.service.ts             # Payment service
+├── types/
+│   ├── stripe.ts                      # Stripe types
+│   └── stripe-connect.ts              # Connect types
+├── utils/
+│   └── logger.ts                      # Winston logger
+├── config/
+│   └── swagger.ts                     # Swagger configuration
+├── app.ts                              # Express app
+└── index.ts                            # Entry point
 ```
 
 ## Security
@@ -381,10 +428,134 @@ src/
 
 MIT License - see LICENSE file for details.
 
+## 📚 Documentation
+
+- **[STRIPE_CONNECT_API.md](./STRIPE_CONNECT_API.md)** - Complete Stripe Connect API documentation
+- **[Swagger UI](http://localhost:3000/api-docs)** - Interactive API explorer
+- **[Stripe Connect Docs](https://stripe.com/docs/connect)** - Official Stripe documentation
+- **[API Onboarding Guide](https://stripe.com/docs/connect/api-onboarding)** - Stripe's onboarding guide
+
+## 🎯 Quick Examples
+
+### Example 1: Create and Onboard an Individual
+
+```bash
+# 1. Create account
+curl -X POST http://localhost:3000/api/accounts \
+  -H "Content-Type: application/json" \
+  -d '{
+    "type": "custom",
+    "country": "US",
+    "email": "seller@example.com",
+    "business_type": "individual",
+    "capabilities": {
+      "card_payments": {"requested": true},
+      "transfers": {"requested": true}
+    }
+  }'
+
+# Response: { "data": { "id": "acct_xxxxx", ... } }
+
+# 2. Update with individual info
+curl -X PUT http://localhost:3000/api/accounts/acct_xxxxx \
+  -H "Content-Type: application/json" \
+  -d '{
+    "individual": {
+      "first_name": "John",
+      "last_name": "Doe",
+      "email": "john@example.com",
+      "dob": {"day": 1, "month": 1, "year": 1990},
+      "address": {
+        "line1": "123 Main St",
+        "city": "San Francisco",
+        "state": "CA",
+        "postal_code": "94105",
+        "country": "US"
+      }
+    },
+    "business_profile": {
+      "url": "https://example.com",
+      "product_description": "Handmade goods"
+    },
+    "tos_acceptance": {
+      "date": 1234567890,
+      "ip": "192.168.1.1"
+    }
+  }'
+
+# 3. Check requirements
+curl http://localhost:3000/api/connect/accounts/acct_xxxxx/requirements
+```
+
+### Example 2: Add a Beneficial Owner
+
+```bash
+# Create a person (beneficial owner)
+curl -X POST http://localhost:3000/api/connect/accounts/acct_xxxxx/persons \
+  -H "Content-Type: application/json" \
+  -d '{
+    "first_name": "Jane",
+    "last_name": "Smith",
+    "email": "jane@example.com",
+    "dob": {"day": 15, "month": 6, "year": 1985},
+    "address": {
+      "line1": "456 Oak Ave",
+      "city": "Los Angeles",
+      "state": "CA",
+      "postal_code": "90001",
+      "country": "US"
+    },
+    "relationship": {
+      "owner": true,
+      "percent_ownership": 25.0
+    }
+  }'
+```
+
+### Example 3: Upload Verification Document
+
+```bash
+# Upload file
+curl -X POST http://localhost:3000/api/connect/accounts/acct_xxxxx/files \
+  -F "file=@/path/to/id_document.jpg" \
+  -F "purpose=identity_document"
+
+# Response: { "data": { "id": "file_xxxxx", ... } }
+
+# Attach to account
+curl -X PUT http://localhost:3000/api/accounts/acct_xxxxx \
+  -H "Content-Type: application/json" \
+  -d '{
+    "individual": {
+      "verification": {
+        "document": {
+          "front": "file_xxxxx"
+        }
+      }
+    }
+  }'
+```
+
+### Example 4: Generate Hosted Onboarding Link
+
+```bash
+curl -X POST http://localhost:3000/api/connect/accounts/acct_xxxxx/account-links \
+  -H "Content-Type: application/json" \
+  -d '{
+    "refresh_url": "https://yourapp.com/refresh",
+    "return_url": "https://yourapp.com/complete",
+    "type": "account_onboarding"
+  }'
+
+# Response: { "data": { "url": "https://connect.stripe.com/setup/s/xxxxx" } }
+# Redirect user to this URL for Stripe-hosted onboarding
+```
+
 ## Support
 
 For issues and questions:
-1. Check the API documentation at `/api/docs`
-2. Review the Stripe documentation
-3. Check the logs for detailed error information
-4. Open an issue in the repository
+1. Check **[STRIPE_CONNECT_API.md](./STRIPE_CONNECT_API.md)** for complete documentation
+2. Use the **[Swagger UI](http://localhost:3000/api-docs)** for interactive testing
+3. Review the **[Stripe Connect documentation](https://stripe.com/docs/connect)**
+4. Check the logs for detailed error information
+5. Open an issue in the repository
